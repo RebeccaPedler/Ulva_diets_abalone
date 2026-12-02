@@ -330,9 +330,9 @@ if (refit) {
     data    = df_sub,
     family  = gaussian(),
     prior   = c(
-      prior(normal(3.7, 0.5),  class = Intercept),  # log scale: exp(3.7) ≈ 40 g
-      prior(exponential(1),    class = sd),
-      prior(exponential(1),    class = sigma)
+      prior(normal(3.8, 0.4),  class = Intercept),  # log scale: exp(3.7) ≈ 40 g
+      prior(normal(0,0.2),    class = sd),
+      prior(exponential(2),    class = sigma)
     ),
     chains  = 4,
     cores   = 4,
