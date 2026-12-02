@@ -2,6 +2,29 @@
 
 # Part 00: Helper functions used across the modelling scripts
 
+## Load required packages
+
+### Install packages
+install.packages(c("tidyverse","brms","ggplot2","patchwork", "bayesplot","tidybayes","posterior","ggcorrplot", "here", 
+                   "FSA", "purrr", "dplyr", "ggtext", "scales", "tidyr", "lubridate", "magick", "cowplot"))
+ 
+library(tidyverse)
+library(brms)
+library(ggplot2)
+library(patchwork)
+library(bayesplot)
+library(tidybayes)
+library(ggcorrplot)
+library(posterior)
+library(here)
+library(FSA)
+library(purrr)
+library(dplyr)
+library(ggtext)
+library(scales)
+library(magick)
+library(cowplot)
+
 ## FUNCTION FOR GETTING POSTERIOR PROBABILITIES
 posterior_summary_table <- function(model, direction = c("greater", "less"), digits = 3) {
 
