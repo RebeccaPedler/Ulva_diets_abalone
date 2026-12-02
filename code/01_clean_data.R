@@ -88,7 +88,7 @@ n_removed <- n_before - nrow(df)
 cat(sprintf("  Removed %d rows (%d remaining)\n", n_removed, nrow(df)))
 
 # Get median +- SD to check priors
-prior_check <- df |>
+prior_check <- df_raw |>
   summarise(
     n             = n(),
     median_wt     = median(weight_g),
