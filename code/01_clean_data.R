@@ -44,19 +44,6 @@ missing_summary <- df_raw |>
 
 print(missing_summary) # dataframe is empty
 
-# Check sample sizes
-df |>
-  count(diet, name = "n_individuals") |>
-  as.data.frame() |>
-  print(row.names = FALSE)
- 
-# Observations per tank × diet
-df |>
-  count(tank, diet, name = "n") |>
-  arrange(diet, tank) |>
-  as.data.frame() |>
-  print(row.names = FALSE)
-
 # Inspect outliers
 outlier_summary <- df_raw %>%
   filter(!is.na(weight_g)) %>%  # Remove any NA
@@ -86,6 +73,19 @@ df <- df_raw |>
 
 n_removed <- n_before - nrow(df)
 cat(sprintf("  Removed %d rows (%d remaining)\n", n_removed, nrow(df)))
+
+# Check sample sizes
+df_raw |>
+  count(diet, name = "n_individuals") |>
+  as.data.frame() |>
+  print(row.names = FALSE)
+ 
+# Observations per tank × diet
+df_raw |>
+  count(tank, diet, name = "n") |>
+  arrange(diet, tank) |>
+  as.data.frame() |>
+  print(row.names = FALSE)
 
 # Get median +- SD to check priors
 prior_check <- df_raw |>
@@ -359,7 +359,7 @@ icc_logwt <- sd_tank_logwt^2 / (sd_tank_logwt^2 + sd_resid_logwt^2)
  
 icc_mcmc_trace <- mcmc_trace(icc_logweight, pars = c("b_Intercept", "sd_tank__Intercept", "sigma"))
 
-ggsave(here("figures", "icc_mcmc_trace.png"), plot = icc_mcmc_trace, dpi = 300, width = 12, height = 6, units  = "in")
+ggsave(here("figures", "diagnostics", "icc_mcmc_trace.png"), plot = icc_mcmc_trace, dpi = 300, width = 12, height = 6, units  = "in")
  
 # SUMMARY TABLE
  
