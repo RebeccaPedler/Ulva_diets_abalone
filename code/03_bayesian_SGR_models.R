@@ -44,7 +44,6 @@ tank_df <- tank_df |>
 source(here("code", "00_helpers.R"))
 
 ## SET PRIORS  
-## SET PRIORS  
 priors_sgr <- c(
   prior(student_t(3, 0.6, 0.5), class = Intercept),  
   prior(normal(0, 0.25),        class = b),  
