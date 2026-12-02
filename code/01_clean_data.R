@@ -44,19 +44,6 @@ missing_summary <- df_raw |>
 
 print(missing_summary) # dataframe is empty
 
-# Filter out biologically implausible values (abalone below 10g or above 150g) 
-n_before <- nrow(df_raw)
-
-df <- df_raw |>
-  filter(
-    length_mm > 30,
-    weight_g >= 10,
-    weight_g  <= 150
-  )
-
-n_removed <- n_before - nrow(df)
-cat(sprintf("  Removed %d rows (%d remaining)\n", n_removed, nrow(df)))
-
 # Check sample sizes
 df |>
   count(diet, name = "n_individuals") |>
@@ -71,22 +58,46 @@ df |>
   print(row.names = FALSE)
 
 # Inspect outliers
-out_summary <- df |>
-  group_by(tank, diet) |>
-  mutate(
-    z_within = (weight_g - mean(weight_g, na.rm = TRUE)) /
-      sd(weight_g, na.rm = TRUE)
-  ) |>
+outlier_summary <- df_raw %>%
+  filter(!is.na(weight_g)) %>%  # Remove any NA
+  group_by(diet) %>%
   summarise(
-    n = sum(!is.na(weight_g)),
-    n_outliers = sum(abs(z_within) > 3, na.rm = TRUE),
-    percentage_outliers = round((n_outliers / n) * 100, 2),
+    n          = n(),
+    q1         = quantile(weight_g, 0.25),
+    q3         = quantile(weight_g, 0.75),
+    iqr        = q3 - q1,
+    lower      = q1 - 1.5 * iqr,
+    upper      = q3 + 1.5 * iqr,
+    n_outliers = sum(weight_g < lower | weight_g > upper),
+    pct_outliers = round(100 * n_outliers / n, 1),
     .groups = "drop"
   )
 
-print(out_summary)
+outlier_summary 
 
-## Outliers relatively even accross tanks and groups and very small proportion
+# Filter out biologically implausible values (abalone below 10g or above 120g) 
+n_before <- nrow(df_raw)
+
+df <- df_raw |>
+  filter(
+    weight_g >= 10,
+    weight_g  <= 120
+  )
+
+n_removed <- n_before - nrow(df)
+cat(sprintf("  Removed %d rows (%d remaining)\n", n_removed, nrow(df)))
+
+# Get median +- SD to check priors
+prior_check <- df_raw |>
+  summarise(
+    n             = n(),
+    median_wt     = median(weight_g),
+    sd_wt         = sd(weight_g),
+    median_logwt  = median(log_weight),
+    sd_logwt      = sd(log_weight)
+  )
+
+print(prior_check)
 
 ### CREATE HISTOGRAMS
 
@@ -319,9 +330,9 @@ if (refit) {
     data    = df_sub,
     family  = gaussian(),
     prior   = c(
-      prior(normal(3.7, 0.5),  class = Intercept),  # log scale: exp(3.7) ≈ 40 g
-      prior(exponential(1),    class = sd),
-      prior(exponential(1),    class = sigma)
+      prior(normal(3.8, 0.4),  class = Intercept),  # log scale: exp(3.7) ≈ 40 g
+      prior(normal(0,0.2),    class = sd),
+      prior(exponential(2),    class = sigma)
     ),
     chains  = 4,
     cores   = 4,

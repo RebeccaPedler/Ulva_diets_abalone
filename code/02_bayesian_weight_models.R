@@ -36,15 +36,15 @@ source(here("code", "00_helpers.R"))
 ## SET PRIORS  
  
 priors_logwt <- c(
-  prior(student_t(3, 3.7, 1), class = Intercept),
-  prior(normal(0, 1),         class = b),
-  prior(exponential(1),       class = sigma)
+  prior(normal(3.9, 0.4), class = Intercept),  
+  prior(normal(0, 1),   class = b),          
+  prior(exponential(10),  class = sigma)       
 )
 
 priors_logwt_wide <- c(
-  prior(student_t(3, 3.7, 1), class = Intercept),
-  prior(normal(0, 5),         class = b),
-  prior(exponential(1),       class = sigma)
+  prior(normal(3.9, 0.6), class = Intercept),
+  prior(normal(0, 0.5),   class = b),          
+  prior(exponential(3),   class = sigma)       
 )
 
 ## WEIGHT MODELS
@@ -299,9 +299,11 @@ ref_weight <- tank_df |>
   summarise(ref = mean(exp(mean_log_weight), na.rm = TRUE)) |>
   pull(ref)
 
+str(ref_weight)
+
 b <- as_draws_df(fit_weight_final)$b_dietulva
-pct_change <- exp(b) - 1                          # proportional effect (log weight)
-gms <- if (!is.na(ref_weight)) pct * ref_weight else NULL   # absolute grams gain
+prop_change <- exp(b) - 1
+gms <- if (!is.na(ref_weight)) prop_change * ref_weight else NULL   # absolute grams gain
 
 final_summary_weight <- tibble(
   response    = "log_weight",
@@ -312,10 +314,10 @@ final_summary_weight <- tibble(
   lower95     = quantile(b, 0.025),
   upper95     = quantile(b, 0.975),
   p_gt_0      = mean(b > 0),
-  pct_mean    = mean(pct_change),
-  pct_median  = median(pct_change),
-  pct_lower95 = quantile(pct_change, 0.025),
-  pct_upper95 = quantile(pct_change, 0.975),
+  pct_mean    = mean(prop_change),
+  pct_median  = median(prop_change),
+  pct_lower95 = quantile(prop_change, 0.025),
+  pct_upper95 = quantile(prop_change, 0.975),
   # absolute grams gain (needs ref_weight)
   g_mean      = if (!is.null(gms)) mean(gms)            else NA_real_,
   g_median    = if (!is.null(gms)) median(gms)          else NA_real_,

@@ -44,23 +44,24 @@ tank_df <- tank_df |>
 source(here("code", "00_helpers.R"))
 
 ## SET PRIORS  
+## SET PRIORS  
 priors_sgr <- c(
-  prior(student_t(3, 0.6, 0.5), class = Intercept),  # Spread between tanks ~0.06, control ~ 0.06 = 0.05 is weakly informative
-  prior(normal(0, 0.25),        class = b),  # Expect diet effects that are +/- 0.2 % per day
+  prior(student_t(3, 0.6, 0.5), class = Intercept),  
+  prior(normal(0, 0.25),        class = b),  
   prior(exponential(10),        class = sigma)
 )
 
 priors_sgr_wide <- c(
   prior(student_t(3, 0.6, 0.5), class = Intercept),
-  prior(normal(0, 1),           class = b),
-  prior(exponential(1),         class = sigma)
+  prior(normal(0, 0.5),           class = b),
+  prior(exponential(3),         class = sigma)
 )
 
 # Individual-level model: individual SGR varies more than tank means (SD ~0.2 % per day) - allowing with wider priors
 priors_sgr_hier <- c(
   prior(student_t(3, 0.6, 0.5), class = Intercept),
   prior(normal(0, 0.25),        class = b),
-  prior(exponential(5),         class = sigma),
+  prior(exponential(3),         class = sigma),
   prior(exponential(10),        class = sd)
 )
 
