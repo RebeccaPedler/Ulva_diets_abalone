@@ -34,17 +34,16 @@ tank_df <- tank_df |>
 source(here("code", "00_helpers.R"))
 
 ## SET PRIORS  
- 
 priors_logwt <- c(
-  prior(student_t(3, 3.7, 1), class = Intercept),
-  prior(normal(0, 1),         class = b),
-  prior(exponential(1),       class = sigma)
+  prior(normal(3.9, 0.4), class = Intercept),  
+  prior(normal(0, 1),   class = b),          
+  prior(exponential(10),  class = sigma)       
 )
 
 priors_logwt_wide <- c(
-  prior(student_t(3, 3.7, 1), class = Intercept),
-  prior(normal(0, 5),         class = b),
-  prior(exponential(1),       class = sigma)
+  prior(normal(3.9, 0.6), class = Intercept),
+  prior(normal(0, 0.5),   class = b),          
+  prior(exponential(3),   class = sigma)       
 )
 
 ## WEIGHT MODELS
