@@ -2,29 +2,6 @@
 
 ## Step 1: Inspecting and cleaning data
 
-## Load required packages
-
-### Install packages
-install.packages(c("tidyverse","brms","ggplot2","patchwork", "bayesplot","tidybayes","posterior","ggcorrplot", "here", 
-                   "FSA", "purrr", "dplyr", "ggtext", "scales", "tidyr", "lubridate", "magick", "cowplot"))
- 
-library(tidyverse)
-library(brms)
-library(ggplot2)
-library(patchwork)
-library(bayesplot)
-library(tidybayes)
-library(ggcorrplot)
-library(posterior)
-library(here)
-library(FSA)
-library(purrr)
-library(dplyr)
-library(ggtext)
-library(scales)
-library(magick)
-library(cowplot)
-
 ### MODEL FITTING CONTROL
 
 ## Set refit = TRUE to refit all models from scratch and overwrite saved files
