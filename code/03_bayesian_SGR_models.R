@@ -255,41 +255,22 @@ pareto_k <- loo_sgr_final$diagnostics$pareto_k
 pareto_k
 which(pareto_k > 0.7)
 
-# Remove each flagged tank individually and then all three
-drop_list <- list(
-  "all 12 tanks"     = character(0),
-  "without C01"      = "C01",
-  "without C04"      = "C04",
-  "without U04"      = "U04",
-  "without all three" = c("C01", "C04", "U04")
-)
+# Refit the final model without each flagged tank, then without all three
+fit_all <- update(fit_sgr_final, chains = 4, iter = 2000, cores = 4, seed = 123)
+fit_C01 <- update(fit_sgr_final, newdata = filter(tank_df, tank != "C01"),
+                  chains = 4, iter = 2000, cores = 4, seed = 123)
+fit_C04 <- update(fit_sgr_final, newdata = filter(tank_df, tank != "C04"),
+                  chains = 4, iter = 2000, cores = 4, seed = 123)
+fit_U04 <- update(fit_sgr_final, newdata = filter(tank_df, tank != "U04"),
+                  chains = 4, iter = 2000, cores = 4, seed = 123)
+fit_3   <- update(fit_sgr_final, newdata = filter(tank_df, !tank %in% c("C01", "C04", "U04")),
+                  chains = 4, iter = 2000, cores = 4, seed = 123)
 
-# Refit the final model for each scenario
-fits <- imap(drop_list, function(drop, label) {
-  update(
-    fit_sgr_final,
-    newdata = filter(tank_df, !tank %in% drop),
-    chains = 4, iter = 2000, cores = 4, seed = 123
-  )
-})
-
-# Compare the diet effects
-results <- imap_dfr(fits, function(fit, label) {
-  draws <- as_draws_df(fit)
-  tibble(
-    scenario   = label,
-    n_tanks    = nrow(fit$data),
-    ulva_med   = median(draws$b_dietulva),
-    ulva_lower = quantile(draws$b_dietulva, 0.025),
-    ulva_upper = quantile(draws$b_dietulva, 0.975),
-    p_ulva_pos = mean(draws$b_dietulva > 0),
-    wakame_med = median(draws$b_dietwakame),
-    wakame_lower = quantile(draws$b_dietwakame, 0.025),
-    wakame_upper = quantile(draws$b_dietwakame, 0.975)
-  )
-})
-
-results # Print
+summary(fit_all)
+summary(fit_C01)
+summary(fit_C04)
+summary(fit_U04)
+summary(fit_3)
 
 ## SGR effect positive in all models but certainty reduces if you remove C01
 
