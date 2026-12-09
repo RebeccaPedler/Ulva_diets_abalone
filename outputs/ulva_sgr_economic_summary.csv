@@ -1,2 +1,2 @@
 "model","ctrl_sgr_pct_day","sgr_adv_median_pct_day","sgr_adv_lo95_pct_day","sgr_adv_hi95_pct_day","p_sgr_adv_gt0","days_to_target_ctrl","days_to_target_ulva","days_saved_median","days_saved_lo95","days_saved_hi95","p_days_saved_gt0","total_cost_ctrl","total_cost_ulva_median","net_saving_median","net_saving_lo95","net_saving_hi95","p_saving_gt0","be_meal_median","be_meal_lo95","be_meal_hi95","be_diet_median","be_diet_lo95","be_diet_hi95"
-"primary_model",0.5745,0.09861,0.03812,0.1562,0.997,254.2,217,37.2,15.8,54.3,0.997,1.7865,1.6592,0.1272,-0.0366,0.258,0.946,14.41,6.6,21.86,5.519,3.955,7.008
+"primary_model",0.6117,0.10307,0.04269,0.15951,0.998,238.8,204.4,34.4,15.6,49.4,0.998,1.6779,1.5626,0.1153,-0.0289,0.2296,0.953,14.18,6.85,21.03,5.472,4.006,6.842
