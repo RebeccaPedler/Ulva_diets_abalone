@@ -11,21 +11,14 @@
 refit <- TRUE
 
 ### LOAD DATA
-
 tank_df     <- read.csv(here("data", "tank_data.csv")) # Abalone growth data
 df_counts  <- read.csv(here("data","per_capita_feed.csv")) # Running mortality, tank counts, and feed per capita data
 str(tank_df)
 str(df_counts)
 
-# Trial length (days) used to calculate SGR (10 Nov 2025 to 20 Mar 2026)
-trial_days <- 131
-
-# Calculate SGR (% per day) from tank mean log weight and start ABW
-# SGR = 100 * (ln(final weight) - ln(start weight)) / days
+# Calculate SGR (% per day) 
 tank_df <- tank_df |>
-  mutate(
-    SGR = 100 * (mean_log_weight - log(start_ABW)) / trial_days
-  )
+  mutate(SGR = 100 * (log(mean_weight_g) - log(start_ABW)) / 131)
 
 # Create scaled random effects
 tank_df <- tank_df |>
