@@ -32,11 +32,11 @@ ctrl_diet_price  <-  2.97    # $/kg finished control diet
 ulva_meal_price  <-  8.22    # $/kg Ulva meal
 waka_meal_price  <-  7.88    # $/kg wakame meal
 inclusion        <-  0.20    # inclusion level of both wakame and Ulva
-TARGET_G         <-  90.0    # target harvest weight of abalone
-DAYS             <-  131     # trial duration (days)
-FEED_RATE        <-  0.01    # feed rate across trial period
-SGR_SCALE <- 100 
-CTRL_SGR_SOURCE <- "model"  # Toggle to either "model" for posterior median of the control or "observed" for raw mean of control tanks
+target_weight    <-  90.0    # target harvest weight of abalone (g)
+feed_rate        <-  0.01    # feed rate across trial period
+sgr_scale        <- 100      # converts SGR proportion/day to % per day
+trial_days       <- 131      # trial duration (days)
+ctrl_sgr_source  <- "model"  # Toggle to either "model" for posterior median of the control or "observed" for raw mean of control tanks
 
 ## Range for feed's share of total opex (used in sensitivity analysis in Part D)
 feed_share_ref  <- 0.20 # Assumes that on average, feed will account for 0.20 of OPEX
@@ -60,9 +60,7 @@ df_econ <- df_raw |>
     weight_g <= 150
   )
 
-cat(sprintf("Rows removed by filter: %d (%d remaining)\n", nrow(df_raw) - nrow(df_econ), nrow(df_econ)))
-
-### TANK-LEVEL AGGREGATION
+### AGGREGATE TO TANK-LEVEL
 
 tank_df <- df_econ |>
   group_by(tank, diet) |>
@@ -78,13 +76,11 @@ tank_df <- df_econ |>
     .groups = "drop"
   ) |>
   mutate(
-    # Tank-level SGR, on the scale used in the SGR model (check this matches the SGR column in your model data)
-    SGR               = (mean_log_weight - log(start_ABW)) / DAYS * SGR_SCALE,
+    SGR               = sgr_scale * (log(mean_weight_g) - log(start_ABW)) / trial_days,
     per_capita_feed_z = scale(per_capita_feed)[, 1],
     start_ABW_z       = scale(start_ABW)[, 1]
   )
 
-cat("\nTank-level summary:\n")
 tank_df |>
   mutate(across(where(is.numeric), ~ round(.x, 3))) |>
   as.data.frame() |>
@@ -102,30 +98,27 @@ draws <- as_draws_df(fit_model)
 # Ulva SGR advantage over control, per posterior draw (model units, i.e. % per day)
 b_sgr <- draws$b_dietulva
 
-cat(sprintf("\n  Ulva SGR advantage (primary model):  median %+.4f (model units)  P(>0) = %.3f\n",
-            median(b_sgr), mean(b_sgr > 0)))
-
 ### BASELINE: COMMON STARTING WEIGHT AND CONTROL SGR
 
-## Common starting weight (control tank mean), used to project days and feed to any target weight
+## Common starting weight (control tank mean)
 W0_ref <- tank_df |>
   filter(diet == "control") |>
   summarise(w = mean(start_ABW)) |>
   pull(w)
 
 ## Control SGR as a per-day proportion (natural log scale)
-ctrl_sgr_model_units <- if (CTRL_SGR_SOURCE == "observed") {
+ctrl_sgr_model_units <- if (ctrl_sgr_source == "observed") {
   tank_df |> filter(diet == "control") |> summarise(s = mean(SGR)) |> pull(s)
 } else {
   median(draws$b_Intercept)
 }
-ctrl_sgr <- ctrl_sgr_model_units / SGR_SCALE
+ctrl_sgr <- ctrl_sgr_model_units / sgr_scale
 
 cat(sprintf("\n  Common starting weight (control grand mean):  %.2f g\n", W0_ref))
-cat(sprintf("  Control SGR (%s): %.4f %%/day\n", CTRL_SGR_SOURCE, ctrl_sgr * 100))
+cat(sprintf("  Control SGR (%s): %.4f %%/day\n", ctrl_sgr_source, ctrl_sgr_model_units))
 cat(sprintf("  Median Ulva SGR: %.4f %%/day (%+.1f%% relative to control)\n",
-            (ctrl_sgr + median(b_sgr) / SGR_SCALE) * 100,
-            median(b_sgr) / ctrl_sgr_model_units * 100))
+            (ctrl_sgr + median(b_sgr) / sgr_scale) * 100,
+            100 * median(b_sgr) / ctrl_sgr_model_units))
 
 ### PART A: DIET PREMIUM AS A FUNCTION OF ULVA AND WAKAME MEAL PRICE
 
@@ -141,11 +134,11 @@ displaced_cost_waka <- waka_meal_price - diet_premium_waka / inclusion
 
 # Ulva
 cat(sprintf("\n  Ulva diet premium at current prices:    $%.2f/kg feed\n", diet_premium_ulva))
-cat(sprintf("  Ulva implied displaced ingredient cost: $%.2f/kg meal\n", displaced_cost_ulva))
+cat(sprintf("  Ulva displaced ingredient cost: $%.2f/kg meal\n", displaced_cost_ulva))
 
 # Wakame
 cat(sprintf("\n  Wakame diet premium at current prices:    $%.2f/kg feed\n", diet_premium_waka))
-cat(sprintf("  Wakame implied displaced ingredient cost: $%.2f/kg meal\n", displaced_cost_waka))
+cat(sprintf("  Wakame displaced ingredient cost: $%.2f/kg meal\n", displaced_cost_waka))
 
 # Create grid and function
 meal_grid_fw <- seq(0, 20, by = 0.5)
@@ -210,78 +203,78 @@ p_premium <- ggplot(premium_df, aes(x = meal_price, y = diet_premium)) +
 print(p_premium)
 ggsave(here("figures", "p_premium.png"), plot = p_premium, dpi = 300, width = 8, height = 5, units = "in")
 
-### PART B: TIME-TO-HARVEST BREAK-EVEN USING SGR (OPEX-WEIGHTED)
+### PART B: TIME-TO-HARVEST BREAK-EVEN USING SGR 
 
-# Ulva SGR per posterior draw (per-day proportion): control SGR plus the modelled Ulva advantage
-ulva_sgr <- function(b) ctrl_sgr + b / SGR_SCALE
+# Ulva SGR per posterior draw (per-day proportion) = control SGR plus the modelled Ulva advantage
+ulva_sgr <- function(b) ctrl_sgr + b / sgr_scale
 
 # Days to reach a given target weight, for a given SGR
-days_to_target <- function(sgr_val, target_g = TARGET_G) {
+days_to_target <- function(sgr_val, target_g = target_weight) {
   log(target_g / W0_ref) / sgr_val
 }
 
 # Cumulative feed (kg) to reach a given target weight, for a given SGR
-feed_to_target_kg <- function(sgr_val, target_g = TARGET_G) {
-  FEED_RATE * (target_g - W0_ref) / 1000 / sgr_val
+feed_to_target_kg <- function(sgr_val, target_g = target_weight) {
+  feed_rate * (target_g - W0_ref) / 1000 / sgr_val
 }
 
 # Control feed cost and days to a given target
-feed_cost_ctrl_at <- function(target_g = TARGET_G) {
+feed_cost_ctrl_at <- function(target_g = target_weight) {
   feed_to_target_kg(ctrl_sgr, target_g) * ctrl_diet_price
 }
-days_ctrl_at <- function(target_g = TARGET_G) {
+
+days_ctrl_at <- function(target_g = target_weight) {
   days_to_target(ctrl_sgr, target_g)
 }
 
-# Non-feed opex accrual rate ($/animal/day), benchmarked off the control tank's feed-cost rate and feed_share
-non_feed_opex_per_day_for <- function(feed_share = feed_share_ref, target_g_ref = TARGET_G) {
+# Non-feed opex accrual rate ($/abalone/day), benchmarked off the control tank's feed-cost rate and feed_share
+non_feed_opex_per_day_for <- function(feed_share = feed_share_ref, target_g_ref = target_weight) {
   non_feed_multiplier <- (1 - feed_share) / feed_share
   (feed_cost_ctrl_at(target_g_ref) / days_ctrl_at(target_g_ref)) * non_feed_multiplier
 }
 
 # Control total cost (feed + non-feed opex) to reach a given target, at a given feed_share
-# Equal to feed_cost_ctrl_at(target_g) / feed_share only when target_g == TARGET_G
-total_cost_ctrl_at <- function(target_g = TARGET_G, feed_share = feed_share_ref) {
+total_cost_ctrl_at <- function(target_g = target_weight, feed_share = feed_share_ref) {
   feed_cost_ctrl_at(target_g) + non_feed_opex_per_day_for(feed_share) * days_ctrl_at(target_g)
 }
 
-# Ulva diet price implied by a given Ulva meal price (fixed inclusion rate)
+# Ulva diet price implied by the current meal price (20% inclusion)
 ulva_diet_from_meal <- function(meal_price) {
   ctrl_diet_price + inclusion * (meal_price - displaced_cost_ulva)
 }
 
 # Ulva total cost (feed + non-feed opex) to reach target
-total_cost_ulva_at <- function(b, diet_price, target_g = TARGET_G, feed_share = feed_share_ref) {
+total_cost_ulva_at <- function(b, diet_price, target_g = target_weight, feed_share = feed_share_ref) {
   feed_to_target_kg(ulva_sgr(b), target_g) * diet_price +
     non_feed_opex_per_day_for(feed_share) * days_to_target(ulva_sgr(b), target_g)
 }
 
 # Net saving = control total cost − Ulva total cost
-total_cost_saving <- function(b, meal_price, target_g = TARGET_G, feed_share = feed_share_ref) {
+total_cost_saving <- function(b, meal_price, target_g = target_weight, feed_share = feed_share_ref) {
   total_cost_ctrl_at(target_g, feed_share) -
     total_cost_ulva_at(b, ulva_diet_from_meal(meal_price), target_g, feed_share)
 }
 
 # Break-even Ulva diet price: diet price at which total cost saving = 0
-be_diet_price <- function(b, target_g = TARGET_G, feed_share = feed_share_ref) {
+be_diet_price <- function(b, target_g = target_weight, feed_share = feed_share_ref) {
   (total_cost_ctrl_at(target_g, feed_share) -
      non_feed_opex_per_day_for(feed_share) * days_to_target(ulva_sgr(b), target_g)) /
     feed_to_target_kg(ulva_sgr(b), target_g)
 }
 
 # Break-even Ulva meal price: backed out from the diet price break-even
-be_meal_price <- function(b, target_g = TARGET_G, feed_share = feed_share_ref) {
+be_meal_price <- function(b, target_g = target_weight, feed_share = feed_share_ref) {
   displaced_cost_ulva + (be_diet_price(b, target_g, feed_share) - ctrl_diet_price) / inclusion
 }
 
 # Days saved relative to control
-days_saved <- function(b, target_g = TARGET_G) {
+days_saved <- function(b, target_g = target_weight) {
   days_ctrl_at(target_g) - days_to_target(ulva_sgr(b), target_g)
 }
 
-## Summary table (at the default 90g target and actual $8.22/kg meal price)
-feed_cost_ctrl  <- feed_cost_ctrl_at(TARGET_G)
-total_cost_ctrl <- total_cost_ctrl_at(TARGET_G)
+# Summary table (at the default 90g target and actual $8.22/kg meal price)
+feed_cost_ctrl  <- feed_cost_ctrl_at(target_weight)
+total_cost_ctrl <- total_cost_ctrl_at(target_weight)
 
 summarise_sgr_economics <- function(b, label) {
   saving <- total_cost_saving(b, ulva_meal_price)
@@ -291,11 +284,11 @@ summarise_sgr_economics <- function(b, label) {
   tibble(
     model                  = label,
     ctrl_sgr_pct_day       = round(ctrl_sgr * 100, 4),
-    sgr_adv_median_pct_day = round(median(b / SGR_SCALE * 100), 5),
-    sgr_adv_lo95_pct_day   = round(quantile(b / SGR_SCALE * 100, 0.025), 5),
-    sgr_adv_hi95_pct_day   = round(quantile(b / SGR_SCALE * 100, 0.975), 5),
+    sgr_adv_median_pct_day = round(median(b / sgr_scale * 100), 5),
+    sgr_adv_lo95_pct_day   = round(quantile(b / sgr_scale * 100, 0.025), 5),
+    sgr_adv_hi95_pct_day   = round(quantile(b / sgr_scale * 100, 0.975), 5),
     p_sgr_adv_gt0          = round(mean(b > 0), 3),
-    days_to_target_ctrl    = round(days_ctrl_at(TARGET_G), 1),
+    days_to_target_ctrl    = round(days_ctrl_at(target_weight), 1),
     days_to_target_ulva    = round(median(days_to_target(ulva_sgr(b))), 1),
     days_saved_median      = round(median(ds), 1),
     days_saved_lo95        = round(quantile(ds, 0.025), 1),
@@ -415,7 +408,7 @@ p_days <- ggplot(days_df, aes(x = days_saved)) +
   ) +
   scale_x_continuous(limits = c(-50, 125), breaks = seq(-50, 125, 25)) +
   labs(
-    x = sprintf("Days saved to reach %.0fg harvest weight", TARGET_G),
+    x = sprintf("Days saved to reach %.0fg harvest weight", target_weight),
     y = "Density"
   ) +
   theme_ulva() +
