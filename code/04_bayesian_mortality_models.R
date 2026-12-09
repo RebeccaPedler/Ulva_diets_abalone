@@ -21,8 +21,9 @@ df_counts <- df_counts |>
 
 str(df_counts)
 
-# Trial length (days) used to calculate SGR (10 Nov 2025 to 20 Mar 2026)
-trial_days <- 131
+# Calculate SGR (% per day) 
+tank_df <- tank_df |>
+  mutate(SGR = 100 * (log(mean_weight_g) - log(start_ABW)) / 131)
 
 # Create scaled random effects
 tank_df <- tank_df |>
