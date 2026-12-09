@@ -194,6 +194,15 @@ summary(fit_sgr_final)
 posterior_summary_table(fit_sgr_final)
 
 ### PLOT FINAL MODEL
+
+# Create colour palette for plots
+diet_cols <- c(
+  "control" = "#8DB4C8",   
+  "ulva"    = "#6DAA6E",
+  "wakame"  = "#C4845A"
+)
+
+# Read final model and get effects
 fit_sgr_final <- readRDS(here("models", "fit_sgr_final.rds"))
 
 sgr_specs <- c(ulva         = "b_dietulva",
@@ -203,6 +212,7 @@ sgr_specs <- c(ulva         = "b_dietulva",
 
 eff_sgr <- get_effects(fit_sgr_final, sgr_specs)   # identity transform
 
+# Plot
 p_sgr <- plot_effects(
   eff_sgr,
   colours = c(ulva = diet_cols[["ulva"]], wakame = diet_cols[["wakame"]], feed = "grey60", start_weight = "grey80"),
