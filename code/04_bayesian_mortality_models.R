@@ -235,7 +235,7 @@ cat(sprintf("Water temperature: whole trial mean %.1f C (SE %.2f; range %.1f to 
 
 ### PREPARE DATA FOR MODELLING
 
-# Tank-level covariates (scaled across the 12 tanks in the earlier script)
+# Tank-level covariates 
 tank_cov <- tank_df |>
   select(tank, diet, start_density_z, start_ABW_z) |>
   mutate(diet = factor(diet, levels = c("control", "ulva", "wakame")))
@@ -243,7 +243,7 @@ tank_cov <- tank_df |>
 # Check
 stopifnot(nrow(tank_cov) == 12)
 
-# Deaths in each tank and week (at risk = animals alive at the start of the week)
+# Deaths in each tank and week (number at risk = abalone alive at the start of the week)
 mort <- counts_long |>
   filter(date %in% bounds) |>
   arrange(tank, date) |>
@@ -302,7 +302,7 @@ priors_mort <- c(
 
 ## MODELS (all fitted to all weeks)
 
-## STEP A: TEMPERATURE VS MONTH (decide which one goes into the other models)
+## STEP A: TEMPERATURE VS MONTH 
 
 # MODEL H0_1: Water temperature only
 if (refit) {
@@ -328,7 +328,7 @@ if (refit) {
 }
 summary(fit_mort_H0_2)
 
-# Compare if water temperature or month describes the weekly pattern of mortality better?
+# Does water temperature or month describe the weekly pattern of mortality better?
 fit_mort_H0_1 <- add_criterion(fit_mort_H0_1, "loo")
 fit_mort_H0_2 <- add_criterion(fit_mort_H0_2, "loo")
 loo_compare(fit_mort_H0_1, fit_mort_H0_2)
