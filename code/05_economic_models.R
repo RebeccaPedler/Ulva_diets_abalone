@@ -57,7 +57,7 @@ df_raw <- df_raw |>
 df_econ <- df_raw |>
   filter(
     weight_g >= 10,
-    weight_g <= 150
+    weight_g <= 120
   )
 
 ### AGGREGATE TO TANK-LEVEL
