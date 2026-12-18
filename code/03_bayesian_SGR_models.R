@@ -195,13 +195,6 @@ posterior_summary_table(fit_sgr_final)
 
 ### PLOT FINAL MODEL
 
-# Create colour palette for plots
-diet_cols <- c(
-  "control" = "#8DB4C8",   
-  "ulva"    = "#6DAA6E",
-  "wakame"  = "#C4845A"
-)
-
 # Read final model and get effects
 fit_sgr_final <- readRDS(here("models", "fit_sgr_final.rds"))
 
